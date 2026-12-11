@@ -13,9 +13,9 @@ export const STORAGE_KEY = "rifiq_voice_ui_v1";
 export const DEFAULT_SETTINGS: AppSettings = {
   characterForm: "kid",
   voiceType: "male",
-  speechRate: 1,
+  speechRate: 1.1,
   autoSpeak: true,
-  useSearch: false,
+  useSearch: true,
   backdropId: "meadow",
 };
 
@@ -139,7 +139,20 @@ export function buildApiHistory(
 }
 
 function isValidSpeechRate(rate: unknown): rate is SpeechRate {
-  return rate === 0.8 || rate === 1 || rate === 1.3;
+  return rate === 0.8 || rate === 0.9 || rate === 1 || rate === 1.1 || rate === 1.3;
+}
+
+export function extractSearchQuery(input: string): string {
+  const cleaned = input
+    .trim()
+    .replace(/^(ابحث عن|ابحث لي عن|ما هو|ما هي|من هو|من هي|كم سعر|اخبرني عن|أخبرني عن|حدثني عن)\s+/i, "")
+    .replace(/[؟?!.]+$/g, "")
+    .trim();
+  return cleaned || input.trim();
+}
+
+export function buildGoogleSearchUrl(query: string): string {
+  return `https://www.google.com/search?q=${encodeURIComponent(query.trim())}`;
 }
 
 function isValidBackdropId(id: unknown): id is BackdropId {
@@ -162,7 +175,7 @@ export function loadPersistedState(rawJson: string | null): PersistedState {
       voiceType: rawSettings?.voiceType === "female" ? "female" : "male",
       speechRate: isValidSpeechRate(rawSettings?.speechRate)
         ? rawSettings.speechRate
-        : 1,
+        : 1.1,
       autoSpeak:
         typeof rawSettings?.autoSpeak === "boolean"
           ? rawSettings.autoSpeak
@@ -170,7 +183,7 @@ export function loadPersistedState(rawJson: string | null): PersistedState {
       useSearch:
         typeof rawSettings?.useSearch === "boolean"
           ? rawSettings.useSearch
-          : false,
+          : true,
       backdropId: isValidBackdropId(rawSettings?.backdropId)
         ? rawSettings.backdropId
         : "meadow",

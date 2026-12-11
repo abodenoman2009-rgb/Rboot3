@@ -15,8 +15,8 @@ interface SettingsSheetProps {
 }
 
 const SPEED_OPTIONS: Array<{ rate: SpeechRate; label: string }> = [
-  { rate: 0.8, label: "بطيء" },
-  { rate: 1, label: "عادي" },
+  { rate: 0.9, label: "بطيء" },
+  { rate: 1.1, label: "عادي" },
   { rate: 1.3, label: "سريع" },
 ];
 
@@ -108,21 +108,27 @@ export function SettingsSheet({
               aria-label="سرعة الكلام"
               className="flex items-center gap-1 rounded-full bg-white/10 p-1"
             >
-              {SPEED_OPTIONS.map((opt) => (
-                <button
-                  key={opt.rate}
-                  type="button"
-                  aria-pressed={settings.speechRate === opt.rate}
-                  onClick={() => onSpeedChange(opt.rate)}
-                  className={`min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                    settings.speechRate === opt.rate
-                      ? "bg-[#1f8bff] text-white"
-                      : "text-white/75 hover:text-white"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+              {SPEED_OPTIONS.map((opt) => {
+                const isSelected =
+                  settings.speechRate === opt.rate ||
+                  (opt.rate === 1.1 && settings.speechRate === 1) ||
+                  (opt.rate === 0.9 && settings.speechRate === 0.8);
+                return (
+                  <button
+                    key={opt.rate}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onSpeedChange(opt.rate)}
+                    className={`min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-[#1f8bff] text-white"
+                        : "text-white/75 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -131,7 +137,7 @@ export function SettingsSheet({
             <div>
               <span className="block text-sm text-white/85">بحث الويب</span>
               <span className="block text-xs text-white/55">
-                إرفاق مصادر ويب عند توفر الحصة
+                بحث ويكيبيديا وروابط جوجل مع الإجابات
               </span>
             </div>
             <button

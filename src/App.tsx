@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import {
   ChevronDown,
   ChevronUp,
+  ExternalLink,
   Keyboard,
   Mic,
   Plus,
@@ -83,6 +84,8 @@ export default function App() {
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const ttsAbortRef = useRef<AbortController | null>(null);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -131,7 +134,25 @@ export default function App() {
     }
   }, [settings.speechRate]);
 
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+    const loadVoices = () => {
+      voicesRef.current = window.speechSynthesis.getVoices();
+    };
+    loadVoices();
+    window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener("voiceschanged", loadVoices);
+    };
+  }, []);
+
   const stopSpeaking = useCallback(() => {
+    if (ttsAbortRef.current) {
+      ttsAbortRef.current.abort();
+      ttsAbortRef.current = null;
+    }
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = "";
@@ -166,6 +187,8 @@ export default function App() {
       stopSpeaking();
       const targetVoice = voiceOverride ?? settings.voiceType;
       const targetRate = rateOverride ?? settings.speechRate;
+      const controller = new AbortController();
+      ttsAbortRef.current = controller;
 
       setIsSpeaking(true);
       setSpeakingMessageId(message.id);
@@ -174,17 +197,25 @@ export default function App() {
         const res = await fetch("/api/tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             text: message.text,
             voiceType: targetVoice,
           }),
         });
 
+        if (controller.signal.aborted) {
+          return;
+        }
+
         if (res.ok) {
           const data = (await res.json()) as {
             audioBase64?: string;
             mimeType?: string;
           };
+          if (controller.signal.aborted) {
+            return;
+          }
           if (data.audioBase64) {
             const audio = new Audio(
               `data:${data.mimeType || "audio/wav"};base64,${data.audioBase64}`
@@ -208,16 +239,29 @@ export default function App() {
           }
         }
       } catch {
-        // Fallback to browser SpeechSynthesis below
+        if (controller.signal.aborted) {
+          return;
+        }
+        // Fallback to preloaded browser SpeechSynthesis below
+      }
+
+      if (controller.signal.aborted) {
+        return;
       }
 
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(message.text);
         utterance.lang = "ar-SA";
         utterance.rate = targetRate;
         utterance.pitch = targetVoice === "female" ? 1.15 : 0.92;
-        const voices = window.speechSynthesis.getVoices();
-        const arabicVoice = voices.find((v) => v.lang.startsWith("ar"));
+        const voices =
+          voicesRef.current.length > 0
+            ? voicesRef.current
+            : window.speechSynthesis.getVoices();
+        const arabicVoice =
+          voices.find((v) => v.lang.includes("ar") && v.name.includes("Google")) ||
+          voices.find((v) => v.lang.startsWith("ar"));
         if (arabicVoice) utterance.voice = arabicVoice;
         utterance.onend = () => {
           setIsSpeaking(false);
@@ -524,13 +568,27 @@ export default function App() {
           {latestBotMessage &&
             latestBotMessage.id !== "welcome-kai" &&
             !latestBotMessage.isError && (
-              <button
-                type="button"
-                onClick={() => setChatOpen(true)}
-                className="mt-1.5 text-xs font-medium text-sky-300 hover:text-sky-200 underline underline-offset-4 cursor-pointer"
-              >
-                عرض الرد بالكامل
-              </button>
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setChatOpen(true)}
+                  className="text-xs font-medium text-sky-300 hover:text-sky-200 underline underline-offset-4 cursor-pointer"
+                >
+                  عرض الرد بالكامل
+                </button>
+                {latestBotMessage.sources?.slice(0, 2).map((src) => (
+                  <a
+                    key={src.uri}
+                    href={src.uri}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/35 px-2.5 py-1 text-[11px] font-medium text-white/90 hover:border-sky-400 hover:text-sky-200 transition-colors"
+                  >
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="max-w-[160px] truncate">{src.title}</span>
+                  </a>
+                ))}
+              </div>
             )}
 
           {/* Three Circular Action Buttons */}

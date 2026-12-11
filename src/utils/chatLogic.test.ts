@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildApiHistory,
+  buildGoogleSearchUrl,
   createWelcomeMessage,
   DEFAULT_SETTINGS,
+  extractSearchQuery,
   formatDomainFromUrl,
   formatTime,
   getStageCopy,
@@ -37,6 +39,20 @@ test("getStageCopy reflects idle greeting, listening, thinking, and latest reply
   };
   const speaking = getStageCopy("speaking", reply);
   assert.equal(speaking.subtitle, "الطقس اليوم معتدل ومشمس.");
+});
+
+test("extractSearchQuery strips common Arabic question prefixes", () => {
+  assert.equal(extractSearchQuery("من هو محمد صلاح؟"), "محمد صلاح");
+  assert.equal(extractSearchQuery("ابحث عن الذكاء الاصطناعي"), "الذكاء الاصطناعي");
+  assert.equal(extractSearchQuery("الرياض"), "الرياض");
+});
+
+test("buildGoogleSearchUrl produces a valid encoded Google search URL", () => {
+  const url = buildGoogleSearchUrl("محمد صلاح");
+  assert.equal(
+    url,
+    "https://www.google.com/search?q=%D9%85%D8%AD%D9%85%D8%AF%20%D8%B5%D9%84%D8%A7%D8%AD"
+  );
 });
 
 test("buildApiHistory excludes welcome message and error bubbles and preserves order", () => {

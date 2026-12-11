@@ -74,6 +74,120 @@ interface GroundedSource {
   uri: string;
 }
 
+interface WikiSearchResult {
+  query: string;
+  wikiTitle?: string;
+  summary?: string;
+  wikiUrl?: string;
+  googleUrl: string;
+}
+
+function cleanSearchQuery(input: string): string {
+  const cleaned = input
+    .trim()
+    .replace(
+      /^(ابحث عن|ابحث لي عن|ما هو|ما هي|من هو|من هي|كم سعر|اخبرني عن|أخبرني عن|حدثني عن)\s+/i,
+      ""
+    )
+    .replace(/[؟?!.]+$/g, "")
+    .trim();
+  return cleaned || input.trim();
+}
+
+async function searchWikipediaAr(rawQuery: string): Promise<WikiSearchResult> {
+  const query = cleanSearchQuery(rawQuery);
+  const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+
+  try {
+    const searchUrl = `https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+      query
+    )}&format=json&utf8=1&srlimit=1`;
+
+    const searchRes = await fetch(searchUrl, {
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "RafeeqApp/1.0",
+      },
+      signal: AbortSignal.timeout(3500),
+    });
+
+    if (!searchRes.ok) {
+      return { query, googleUrl };
+    }
+
+    const searchJson = (await searchRes.json()) as {
+      query?: { search?: Array<{ title?: string }> };
+    };
+    const topTitle = searchJson.query?.search?.[0]?.title?.trim();
+    if (!topTitle) {
+      return { query, googleUrl };
+    }
+
+    const extractUrl = `https://ar.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exchars=600&redirects=1&format=json&utf8=1&titles=${encodeURIComponent(
+      topTitle
+    )}`;
+
+    const extractRes = await fetch(extractUrl, {
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "RafeeqApp/1.0",
+      },
+      signal: AbortSignal.timeout(3500),
+    });
+
+    if (!extractRes.ok) {
+      return {
+        query,
+        wikiTitle: topTitle,
+        wikiUrl: `https://ar.wikipedia.org/wiki/${encodeURIComponent(
+          topTitle.replace(/ /g, "_")
+        )}`,
+        googleUrl,
+      };
+    }
+
+    const extractJson = (await extractRes.json()) as {
+      query?: {
+        pages?: Record<string, { title?: string; extract?: string }>;
+      };
+    };
+    const pages = extractJson.query?.pages;
+    const firstKey = pages ? Object.keys(pages)[0] : undefined;
+    const page = firstKey && firstKey !== "-1" ? pages?.[firstKey] : undefined;
+    const resolvedTitle = page?.title?.trim() || topTitle;
+    const rawExtract = page?.extract?.replace(/\s+/g, " ").trim() || "";
+    const summary = rawExtract ? rawExtract.slice(0, 480) : undefined;
+    const wikiUrl = `https://ar.wikipedia.org/wiki/${encodeURIComponent(
+      resolvedTitle.replace(/ /g, "_")
+    )}`;
+
+    return {
+      query,
+      wikiTitle: resolvedTitle,
+      summary,
+      wikiUrl,
+      googleUrl,
+    };
+  } catch {
+    return { query, googleUrl };
+  }
+}
+
+function buildFallbackSources(wiki: WikiSearchResult): GroundedSource[] {
+  const sources: GroundedSource[] = [];
+  if (wiki.wikiUrl && wiki.wikiTitle) {
+    sources.push({
+      title: `${wiki.wikiTitle} — ويكيبيديا`,
+      uri: wiki.wikiUrl,
+    });
+  }
+  sources.push({
+    title: `فتح نتائج البحث في جوجل (${wiki.query})`,
+    uri: wiki.googleUrl,
+  });
+  return sources;
+}
+
 function extractGroundingSources(
   chunks: Array<{ web?: { uri?: string; title?: string } }> | undefined
 ): GroundedSource[] {
@@ -130,14 +244,20 @@ function formatGeminiError(err: unknown): { status: number; message: string } {
 async function generateChatWithFallback(
   ai: GoogleGenAI,
   contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>,
-  useSearch: boolean
+  useSearch: boolean,
+  latestUserMessage: string
 ) {
   let searchNote: string | undefined;
+  let extraSources: GroundedSource[] = [];
 
-  const callModel = (model: string, withSearch: boolean) =>
+  const callModel = (
+    model: string,
+    turnContents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>,
+    withSearch: boolean
+  ) =>
     ai.models.generateContent({
       model,
-      contents,
+      contents: turnContents,
       config: {
         systemInstruction: KAI_SYSTEM_INSTRUCTION,
         ...(model === "gemini-4-hydrogen"
@@ -148,32 +268,73 @@ async function generateChatWithFallback(
     });
 
   try {
-    const response = await callModel("gemini-4-hydrogen", useSearch);
-    return { response, searchNote };
+    const response = await callModel("gemini-4-hydrogen", contents, useSearch);
+    return { response, searchNote, extraSources };
   } catch (err) {
     const parsed = formatGeminiError(err);
 
-    // If web search grounding quota is exhausted on the key, answer directly
+    // If web search grounding quota is exhausted on the key, search Arabic Wikipedia + provide Google link
     if (useSearch && (parsed.status === 429 || parsed.status === 403)) {
-      searchNote =
-        "بحث الويب غير متاح حالياً ضمن حصة المفتاح، فتمت الإجابة مباشرة من المساعد.";
+      const wiki = await searchWikipediaAr(latestUserMessage);
+      extraSources = buildFallbackSources(wiki);
+      searchNote = wiki.summary
+        ? "تم الاستعانة بويكيبيديا العربية مع رابط بحث جوجل."
+        : "تم إرفاق رابط بحث جوجل المباشر للمتابعة.";
+
+      const augmentedContents = wiki.summary
+        ? [
+            ...contents.slice(0, -1),
+            {
+              role: "user" as const,
+              parts: [
+                {
+                  text: `${latestUserMessage}\n\n[معلومة مرجعية من ويكيبيديا العربية (${wiki.wikiTitle}): ${wiki.summary}]`,
+                },
+              ],
+            },
+          ]
+        : contents;
+
       try {
-        const response = await callModel("gemini-4-hydrogen", false);
-        return { response, searchNote };
+        const response = await callModel("gemini-4-hydrogen", augmentedContents, false);
+        return { response, searchNote, extraSources };
       } catch (innerErr) {
         const innerParsed = formatGeminiError(innerErr);
         if (innerParsed.status === 503) {
-          const response = await callModel("gemini-3.5-flash-lite", false);
-          return { response, searchNote };
+          const response = await callModel(
+            "gemini-3.5-flash-lite",
+            augmentedContents,
+            false
+          );
+          return { response, searchNote, extraSources };
         }
         throw innerErr;
       }
     }
 
-    // If primary model hits transient 503 high demand, retry with flash-lite
+    // If primary model hits transient 503 high demand, retry with flash-lite (and Wikipedia if search enabled)
     if (parsed.status === 503) {
-      const response = await callModel("gemini-3.5-flash-lite", false);
-      return { response, searchNote };
+      let augmentedContents = contents;
+      if (useSearch) {
+        const wiki = await searchWikipediaAr(latestUserMessage);
+        extraSources = buildFallbackSources(wiki);
+        if (wiki.summary) {
+          searchNote = "تم الاستعانة بويكيبيديا العربية مع رابط بحث جوجل.";
+          augmentedContents = [
+            ...contents.slice(0, -1),
+            {
+              role: "user" as const,
+              parts: [
+                {
+                  text: `${latestUserMessage}\n\n[معلومة مرجعية من ويكيبيديا العربية (${wiki.wikiTitle}): ${wiki.summary}]`,
+                },
+              ],
+            },
+          ];
+        }
+      }
+      const response = await callModel("gemini-3.5-flash-lite", augmentedContents, false);
+      return { response, searchNote, extraSources };
     }
 
     throw err;
@@ -219,16 +380,18 @@ async function startServer() {
         { role: "user" as const, parts: [{ text: message }] },
       ];
 
-      const { response, searchNote } = await generateChatWithFallback(
+      const { response, searchNote, extraSources } = await generateChatWithFallback(
         clients.ai,
         contents,
-        useSearch
+        useSearch,
+        message
       );
 
       const replyText = (response.text || "").trim();
       const groundingChunks =
         response.candidates?.[0]?.groundingMetadata?.groundingChunks;
-      const sources = extractGroundingSources(groundingChunks);
+      const groundedSources = extractGroundingSources(groundingChunks);
+      const sources = groundedSources.length > 0 ? groundedSources : extraSources;
 
       if (!replyText) {
         res.status(502).json({
