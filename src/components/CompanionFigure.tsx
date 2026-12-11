@@ -1,19 +1,47 @@
+import type { RefObject } from "react";
 import type { CharacterForm, KaiStatus } from "../types";
 
 interface CompanionFigureProps {
   form: CharacterForm;
   status: KaiStatus;
+  figureRef?: RefObject<HTMLDivElement | null>;
 }
 
-export function CompanionFigure({ form, status }: CompanionFigureProps) {
+export function CompanionFigure({
+  form,
+  status,
+  figureRef,
+}: CompanionFigureProps) {
   const isActiveMotion = status === "listening" || status === "speaking";
   const isSpeaking = status === "speaking";
+  const isThinking = status === "thinking";
+  const isError = status === "error";
+  const isSuccess = status === "success";
+
+  const motionClass = isActiveMotion
+    ? "animate-char-bob"
+    : isThinking
+      ? "scale-[1.01] -rotate-[1.2deg]"
+      : isSuccess
+        ? "scale-[1.03]"
+        : isError
+          ? "translate-y-[2px]"
+          : "";
+
+  const mouthStyle = isSpeaking
+    ? {
+        transformBox: "fill-box" as const,
+        transformOrigin: "center" as const,
+        transform: "scaleY(var(--mouth-scale, 1.35))",
+      }
+    : undefined;
 
   return (
     <div
-      className={`w-[min(70vw,285px)] md:w-[295px] drop-shadow-[0_12px_22px_rgba(0,0,0,0.4)] transition-transform duration-300 ${
-        isActiveMotion ? "animate-char-bob" : ""
-      }`}
+      ref={figureRef}
+      data-testid="companion-figure"
+      data-status={status}
+      className={`w-[min(56vw,34dvh,265px)] md:w-[min(36dvh,275px)] drop-shadow-[0_12px_22px_rgba(0,0,0,0.4)] transition-transform duration-300 ${motionClass}`}
     >
       {form === "kid" ? (
         <svg
@@ -54,22 +82,61 @@ export function CompanionFigure({ form, status }: CompanionFigureProps) {
           <circle cx="81.5" cy="123.5" r="2.6" fill="#fff" />
           <circle cx="123.5" cy="123.5" r="2.6" fill="#fff" />
           <path
-            d="M68 108Q79 102 90 108M110 108Q121 102 132 108"
+            d={
+              isError
+                ? "M68 110Q79 114 90 108M110 108Q121 114 132 110"
+                : isThinking
+                  ? "M68 106Q79 100 90 106M110 110Q121 106 132 110"
+                  : "M68 108Q79 102 90 108M110 108Q121 102 132 108"
+            }
             stroke="#7a4a26"
             strokeWidth="3.5"
             strokeLinecap="round"
             fill="none"
           />
-          <circle cx="66" cy="143" r="8" fill="#f29b8b" opacity="0.55" />
-          <circle cx="134" cy="143" r="8" fill="#f29b8b" opacity="0.55" />
-          <path
-            className={isSpeaking || isActiveMotion ? "animate-char-talk" : ""}
-            d="M88 147Q100 162 112 147Z"
-            fill="#a8483f"
-            stroke="#a8483f"
-            strokeWidth="3"
-            strokeLinejoin="round"
+          <circle
+            cx="66"
+            cy="143"
+            r="8"
+            fill="#f29b8b"
+            opacity={isSuccess ? "0.75" : "0.55"}
           />
+          <circle
+            cx="134"
+            cy="143"
+            r="8"
+            fill="#f29b8b"
+            opacity={isSuccess ? "0.75" : "0.55"}
+          />
+          {isError ? (
+            <path
+              d="M90 154Q100 146 110 154"
+              fill="none"
+              stroke="#a8483f"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+          ) : (
+            <path
+              style={mouthStyle}
+              className={
+                isSpeaking
+                  ? "transition-transform duration-75"
+                  : status === "listening"
+                    ? "animate-char-talk"
+                    : ""
+              }
+              d={
+                isSuccess
+                  ? "M86 146Q100 164 114 146Z"
+                  : "M88 147Q100 162 112 147Z"
+              }
+              fill="#a8483f"
+              stroke="#a8483f"
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+          )}
         </svg>
       ) : (
         <svg
@@ -106,7 +173,13 @@ export function CompanionFigure({ form, status }: CompanionFigureProps) {
           <circle cx="82" cy="118.8" r="2.2" fill="#fff" />
           <circle cx="122" cy="118.8" r="2.2" fill="#fff" />
           <path
-            d="M66 106Q80 98 93 105M107 105Q120 98 134 106"
+            d={
+              isError
+                ? "M66 108Q80 112 93 105M107 105Q120 112 134 108"
+                : isThinking
+                  ? "M66 103Q80 96 93 103M107 107Q120 103 134 108"
+                  : "M66 106Q80 98 93 105M107 105Q120 98 134 106"
+            }
             stroke="#2b1d16"
             strokeWidth="5"
             strokeLinecap="round"
@@ -124,14 +197,35 @@ export function CompanionFigure({ form, status }: CompanionFigureProps) {
             fill="#2b1d16"
             opacity="0.18"
           />
-          <path
-            className={isSpeaking || isActiveMotion ? "animate-char-talk" : ""}
-            d="M86 152Q100 167 114 152Z"
-            fill="#a8483f"
-            stroke="#a8483f"
-            strokeWidth="3"
-            strokeLinejoin="round"
-          />
+          {isError ? (
+            <path
+              d="M88 159Q100 151 112 159"
+              fill="none"
+              stroke="#a8483f"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+          ) : (
+            <path
+              style={mouthStyle}
+              className={
+                isSpeaking
+                  ? "transition-transform duration-75"
+                  : status === "listening"
+                    ? "animate-char-talk"
+                    : ""
+              }
+              d={
+                isSuccess
+                  ? "M84 151Q100 169 116 151Z"
+                  : "M86 152Q100 167 114 152Z"
+              }
+              fill="#a8483f"
+              stroke="#a8483f"
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+          )}
         </svg>
       )}
     </div>

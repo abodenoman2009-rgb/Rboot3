@@ -1,7 +1,13 @@
 export type CharacterForm = "kid" | "man";
 export type VoiceType = "male" | "female";
 export type SpeechRate = 0.8 | 0.9 | 1 | 1.1 | 1.3;
-export type KaiStatus = "idle" | "listening" | "thinking" | "speaking";
+export type KaiStatus =
+  | "idle"
+  | "listening"
+  | "thinking"
+  | "speaking"
+  | "error"
+  | "success";
 export type BackdropId = "meadow" | "twilight" | "aurora";
 
 export interface GroundedSource {

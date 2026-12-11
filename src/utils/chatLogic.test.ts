@@ -39,6 +39,20 @@ test("getStageCopy reflects idle greeting, listening, thinking, and latest reply
   };
   const speaking = getStageCopy("speaking", reply);
   assert.equal(speaking.subtitle, "الطقس اليوم معتدل ومشمس.");
+
+  const success = getStageCopy("success", reply);
+  assert.equal(success.title, "رفيقك الذكي");
+  assert.equal(success.subtitle, "الطقس اليوم معتدل ومشمس.");
+
+  const errCopy = getStageCopy("error", {
+    id: "err-1",
+    sender: "bot",
+    text: "تعذر الاتصال مؤقتاً.",
+    timestamp: "09:02",
+    isError: true,
+  });
+  assert.equal(errCopy.title, "تنبيه");
+  assert.equal(errCopy.subtitle, "تعذر الاتصال مؤقتاً.");
 });
 
 test("extractSearchQuery strips common Arabic question prefixes", () => {

@@ -93,12 +93,14 @@ function cleanSubtitleText(text: string): string {
 
 export function getStageCopy(
   status: KaiStatus,
-  latestBotMessage?: ChatMessage
+  latestBotMessage?: ChatMessage,
+  liveTranscript?: string
 ): { title: string; subtitle: string } {
   if (status === "listening") {
+    const cleanLive = liveTranscript ? cleanSubtitleText(liveTranscript) : "";
     return {
       title: "أنا أستمع...",
-      subtitle: "أنا أستمع إليك الآن، تفضّل بالحديث",
+      subtitle: cleanLive || "أنا أستمع إليك الآن، تفضّل بالحديث",
     };
   }
   if (status === "thinking") {
@@ -110,6 +112,20 @@ export function getStageCopy(
   if (status === "speaking" && latestBotMessage && !latestBotMessage.isError) {
     return {
       title: "رفيقك يتحدث",
+      subtitle: cleanSubtitleText(latestBotMessage.text),
+    };
+  }
+  if (status === "error" || latestBotMessage?.isError) {
+    return {
+      title: "تنبيه",
+      subtitle: latestBotMessage?.text
+        ? cleanSubtitleText(latestBotMessage.text)
+        : "حدث خطأ مؤقت، حاول مرة أخرى",
+    };
+  }
+  if (status === "success" && latestBotMessage && latestBotMessage.id !== "welcome-kai") {
+    return {
+      title: "رفيقك الذكي",
       subtitle: cleanSubtitleText(latestBotMessage.text),
     };
   }

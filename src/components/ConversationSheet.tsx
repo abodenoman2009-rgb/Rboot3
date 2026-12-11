@@ -194,13 +194,18 @@ export function ConversationSheet({
             );
           })}
 
-          {isLoading && (
-            <div className="flex items-start">
-              <div className="rounded-2xl rounded-tr-sm border border-white/10 bg-[#1f2430] px-4 py-3 text-sm text-white/70">
-                يفكر في الإجابة...
+          {isLoading &&
+            !(
+              messages.length > 0 &&
+              messages[messages.length - 1].sender === "bot" &&
+              messages[messages.length - 1].text.trim().length > 0
+            ) && (
+              <div className="flex items-start">
+                <div className="rounded-2xl rounded-tr-sm border border-white/10 bg-[#1f2430] px-4 py-3 text-sm text-white/70">
+                  يفكر في الإجابة...
+                </div>
               </div>
-            </div>
-          )}
+            )}
           <div ref={endRef} />
         </div>
 
@@ -210,9 +215,8 @@ export function ConversationSheet({
             <button
               key={item.id}
               type="button"
-              disabled={isLoading}
               onClick={() => onSendMessage(item.prompt)}
-              className="min-h-[36px] rounded-full border border-white/12 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-white/85 hover:border-[#1f8bff] hover:text-white disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[36px] rounded-full border border-white/12 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-white/85 hover:border-[#1f8bff] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
             >
               {item.label}
             </button>
