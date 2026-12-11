@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+    background-color: #111317;
+    color: #ffffff;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-mono-tabular {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes voicePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(31, 139, 255, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 18px rgba(31, 139, 255, 0);
+  }
+}
+
+@keyframes charBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes charTalk {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.7);
+  }
+}
+
+.animate-voice-pulse {
+  animation: voicePulse 1.4s ease-in-out infinite;
+}
+
+.animate-char-bob {
+  animation: charBob 1.2s ease-in-out infinite;
+}
+
+.animate-char-talk {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: charTalk 0.42s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-voice-pulse,
+  .animate-char-bob,
+  .animate-char-talk {
+    animation: none !important;
+  }
+}

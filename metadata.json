@@ -1,0 +1,6 @@
+{
+  "name": "رفيق — مساعدك الذكي",
+  "description": "مساعد ذكي تفاعلي باللغة العربية — يتحدث، يسمع، ويبحث عبر الويب",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

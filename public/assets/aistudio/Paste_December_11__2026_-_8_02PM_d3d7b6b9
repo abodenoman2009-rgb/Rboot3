@@ -1,0 +1,880 @@
+# تطبيق الرفيق الذكي — كود كامل
+
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رفيق — مساعدك الذكي</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+
+  :root{
+    --bg-deep:#0a0b1a;
+    --bg-card:#111328;
+    --bg-elevated:#1a1d3a;
+    --accent:#6c5ce7;
+    --accent-glow:rgba(108,92,231,.35);
+    --accent2:#00d2ff;
+    --accent3:#ff6b9d;
+    --text:#e8e6f0;
+    --text-dim:#8a87a8;
+    --success:#00e676;
+    --warn:#ffab40;
+    --danger:#ff5252;
+    --radius:16px;
+    --font:'Noto Sans Arabic',sans-serif;
+  }
+
+  body{
+    font-family:var(--font);
+    background:var(--bg-deep);
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  /* ── Background Particles ── */
+  .bg-particles{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    overflow:hidden;
+  }
+  .particle{
+    position:absolute;
+    width:3px;height:3px;
+    background:var(--accent);
+    border-radius:50%;
+    opacity:.2;
+    animation:floatParticle linear infinite;
+  }
+  @keyframes floatParticle{
+    0%{transform:translateY(100vh) scale(0)}
+    50%{opacity:.4}
+    100%{transform:translateY(-10vh) scale(1);opacity:0}
+  }
+
+  /* ── Layout ── */
+  .app{
+    position:relative;z-index:1;
+    max-width:1200px;margin:0 auto;
+    padding:24px 20px;
+    display:grid;
+    grid-template-columns:340px 1fr;
+    grid-template-rows:auto 1fr;
+    gap:20px;
+    min-height:calc(100vh - 48px);
+  }
+
+  /* ── Header ── */
+  .header{
+    grid-column:1/-1;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 24px;
+    background:var(--bg-card);
+    border-radius:var(--radius);
+    border:1px solid rgba(255,255,255,.06);
+    backdrop-filter:blur(20px);
+  }
+  .header-logo{
+    display:flex;align-items:center;gap:12px;
+  }
+  .logo-icon{
+    width:44px;height:44px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px;
+    box-shadow:0 4px 20px var(--accent-glow);
+  }
+  .header-title h1{
+    font-size:1.4rem;font-weight:800;
+    background:linear-gradient(135deg,#fff,var(--accent2));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .header-title p{font-size:.75rem;color:var(--text-dim);margin-top:2px}
+
+  .status-bar{
+    display:flex;gap:10px;align-items:center;
+  }
+  .status-pill{
+    display:flex;align-items:center;gap:6px;
+    padding:6px 14px;
+    background:var(--bg-elevated);
+    border-radius:20px;
+    font-size:.72rem;color:var(--text-dim);
+    border:1px solid rgba(255,255,255,.05);
+  }
+  .status-dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--success);
+    animation:pulse 2s ease-in-out infinite;
+  }
+  .status-dot.warn{background:var(--warn)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  /* ── Character Panel ── */
+  .character-panel{
+    background:var(--bg-card);
+    border-radius:var(--radius);
+    border:1px solid rgba(255,255,255,.06);
+    display:flex;flex-direction:column;
+    overflow:hidden;
+    position:relative;
+  }
+  .char-glow{
+    position:absolute;inset:-20px;
+    background:radial-gradient(circle at 50% 30%,var(--accent-glow),transparent 70%);
+    pointer-events:none;z-index:0;
+  }
+  .char-scene{
+    flex:1;
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    position:relative;z-index:1;
+    padding:20px;
+  }
+  .char-avatar{
+    position:relative;
+    width:200px;height:200px;
+    animation:breath 4s ease-in-out infinite;
+  }
+  @keyframes breath{
+    0%,100%{transform:translateY(0) scale(1)}
+    50%{transform:translateY(-4px) scale(1.008)}
+  }
+  .char-avatar svg{
+    width:100%;height:100%;
+    filter:drop-shadow(0 8px 32px rgba(108,92,231,.3));
+  }
+  .char-name{
+    margin-top:16px;
+    font-size:1.3rem;font-weight:700;
+    color:var(--text);
+  }
+  .char-mood{
+    font-size:.78rem;color:var(--text-dim);margin-top:4px;
+  }
+  .char-status{
+    margin-top:12px;
+    display:flex;gap:8px;
+  }
+  .char-badge{
+    padding:4px 12px;border-radius:12px;
+    font-size:.68rem;font-weight:600;
+  }
+  .badge-listening{
+    background:rgba(0,230,118,.15);color:var(--success);
+    border:1px solid rgba(0,230,118,.25);
+  }
+  .badge-speaking{
+    background:rgba(108,92,231,.15);color:var(--accent2);
+    border:1px solid rgba(108,92,231,.25);
+    animation:pulse 1s ease-in-out infinite;
+  }
+  .badge-idle{
+    background:rgba(255,255,255,.06);color:var(--text-dim);
+    border:1px solid rgba(255,255,255,.1);
+  }
+  .char-wave{
+    position:absolute;bottom:24px;left:50%;transform:translateX(-50%);
+    display:flex;gap:3px;align-items:flex-end;height:30px;
+    opacity:0;transition:opacity .3s;
+  }
+  .char-wave.active{opacity:1}
+  .wave-bar{
+    width:3px;background:var(--accent2);border-radius:2px;
+    animation:waveAnim .8s ease-in-out infinite;
+  }
+  .wave-bar:nth-child(1){height:8px;animation-delay:0s}
+  .wave-bar:nth-child(2){height:16px;animation-delay:.1s}
+  .wave-bar:nth-child(3){height:24px;animation-delay:.2s}
+  .wave-bar:nth-child(4){height:16px;animation-delay:.3s}
+  .wave-bar:nth-child(5){height:8px;animation-delay:.4s}
+  .wave-bar:nth-child(6){height:20px;animation-delay:.15s}
+  .wave-bar:nth-child(7){height:12px;animation-delay:.25s}
+  @keyframes waveAnim{
+    0%,100%{transform:scaleY(.4)}
+    50%{transform:scaleY(1)}
+  }
+
+  .voice-ctrl{
+    margin-top:auto;
+    padding:16px 20px;
+    background:var(--bg-elevated);
+    border-top:1px solid rgba(255,255,255,.05);
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .voice-row{
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .voice-label{font-size:.78rem;color:var(--text-dim)}
+  .voice-toggles{display:flex;gap:6px}
+  .voice-toggle{
+    padding:6px 14px;border-radius:10px;
+    font-size:.72rem;font-weight:600;
+    background:transparent;color:var(--text-dim);
+    border:1px solid rgba(255,255,255,.1);
+    cursor:pointer;transition:all .2s;
+    font-family:var(--font);
+  }
+  .voice-toggle.active{
+    background:var(--accent);color:#fff;
+    border-color:var(--accent);
+    box-shadow:0 2px 12px var(--accent-glow);
+  }
+
+  /* ── Chat Panel ── */
+  .chat-panel{
+    background:var(--bg-card);
+    border-radius:var(--radius);
+    border:1px solid rgba(255,255,255,.06);
+    display:flex;flex-direction:column;
+    overflow:hidden;
+  }
+  .chat-header{
+    padding:14px 20px;
+    display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid rgba(255,255,255,.05);
+    background:var(--bg-elevated);
+  }
+  .chat-header h2{font-size:.95rem;font-weight:700}
+  .chat-header-actions{display:flex;gap:8px}
+  .chat-action-btn{
+    width:32px;height:32px;border-radius:8px;
+    background:var(--bg-card);border:1px solid rgba(255,255,255,.08);
+    color:var(--text-dim);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:all .2s;font-size:14px;
+  }
+  .chat-action-btn:hover{
+    background:var(--accent);color:#fff;
+    border-color:var(--accent);
+  }
+
+  .chat-messages{
+    flex:1;overflow-y:auto;
+    padding:20px;display:flex;flex-direction:column;gap:14px;
+    scroll-behavior:smooth;
+  }
+  .chat-messages::-webkit-scrollbar{width:4px}
+  .chat-messages::-webkit-scrollbar-track{background:transparent}
+  .chat-messages::-webkit-scrollbar-thumb{background:var(--accent);border-radius:4px}
+
+  .msg{
+    display:flex;gap:10px;
+    max-width:80%;
+    animation:msgIn .35s ease-out;
+  }
+  @keyframes msgIn{
+    from{opacity:0;transform:translateY(12px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  .msg.user{
+    align-self:flex-start;
+    flex-direction:row-reverse;
+  }
+  .msg-avatar{
+    width:36px;height:36px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;flex-shrink:0;
+  }
+  .msg.bot .msg-avatar{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 2px 10px var(--accent-glow);
+  }
+  .msg.user .msg-avatar{
+    background:var(--bg-elevated);
+    border:1px solid rgba(255,255,255,.1);
+  }
+  .msg-body{
+    display:flex;flex-direction:column;gap:4px;
+  }
+  .msg-bubble{
+    padding:12px 16px;
+    border-radius:14px;
+    font-size:.88rem;line-height:1.65;
+    word-break:break-word;
+  }
+  .msg.bot .msg-bubble{
+    background:var(--bg-elevated);
+    border:1px solid rgba(255,255,255,.06);
+    border-top-right-radius:4px;
+    color:var(--text);
+  }
+  .msg.user .msg-bubble{
+    background:linear-gradient(135deg,var(--accent),#5a4bd1);
+    color:#fff;
+    border-top-left-radius:4px;
+    box-shadow:0 2px 14px var(--accent-glow);
+  }
+  .msg-time{
+    font-size:.65rem;color:var(--text-dim);
+    padding:0 4px;
+  }
+
+  /* Search result card */
+  .search-card{
+    margin-top:6px;
+    padding:12px 14px;
+    background:rgba(108,92,231,.08);
+    border:1px solid rgba(108,92,231,.2);
+    border-radius:10px;
+    font-size:.82rem;
+  }
+  .search-card-title{
+    font-weight:700;color:var(--accent2);
+    margin-bottom:6px;display:flex;align-items:center;gap:6px;
+  }
+  .search-card-url{
+    font-size:.7rem;color:var(--text-dim);
+    margin-top:6px;
+    display:flex;align-items:center;gap:4px;
+  }
+
+  /* Typing indicator */
+  .typing{
+    display:flex;gap:4px;padding:8px 12px;
+  }
+  .typing-dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--text-dim);
+    animation:typingB 1.2s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2){animation-delay:.2s}
+  .typing-dot:nth-child(3){animation-delay:.4s}
+  @keyframes typingB{
+    0%,60%,100%{transform:translateY(0);opacity:.4}
+    30%{transform:translateY(-4px);opacity:1}
+  }
+
+  /* ── Input Area ── */
+  .input-area{
+    padding:14px 20px;
+    background:var(--bg-elevated);
+    border-top:1px solid rgba(255,255,255,.05);
+    display:flex;gap:10px;align-items:center;
+  }
+  .input-wrap{
+    flex:1;position:relative;
+  }
+  .input-field{
+    width:100%;
+    padding:12px 18px;
+    background:var(--bg-card);
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:12px;
+    color:var(--text);
+    font-family:var(--font);
+    font-size:.88rem;
+    outline:none;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  .input-field:focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-glow);
+  }
+  .input-field::placeholder{color:var(--text-dim)}
+
+  .btn{
+    width:44px;height:44px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;border:none;
+    font-size:18px;
+    transition:all .2s;
+    flex-shrink:0;
+  }
+  .btn-mic{
+    background:var(--bg-card);
+    border:1px solid rgba(255,255,255,.1);
+    color:var(--text-dim);
+  }
+  .btn-mic:hover{border-color:var(--accent);color:var(--accent2)}
+  .btn-mic.active{
+    background:var(--accent);color:#fff;
+    border-color:var(--accent);
+    box-shadow:0 0 20px var(--accent-glow);
+    animation:micPulse 1.5s ease-in-out infinite;
+  }
+  @keyframes micPulse{
+    0%,100%{box-shadow:0 0 12px var(--accent-glow)}
+    50%{box-shadow:0 0 28px var(--accent-glow)}
+  }
+  .btn-send{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff;
+    box-shadow:0 2px 12px var(--accent-glow);
+  }
+  .btn-send:hover{
+    transform:scale(1.05);
+    box-shadow:0 4px 20px var(--accent-glow);
+  }
+  .btn-send:active{transform:scale(.97)}
+
+  /* ── Quick Commands ── */
+  .quick-cmds{
+    padding:8px 20px 14px;
+    background:var(--bg-elevated);
+    display:flex;gap:8px;flex-wrap:wrap;
+    border-top:1px solid rgba(255,255,255,.03);
+  }
+  .cmd-chip{
+    padding:5px 12px;border-radius:16px;
+    font-size:.72rem;font-weight:500;
+    background:var(--bg-card);
+    border:1px solid rgba(255,255,255,.08);
+    color:var(--text-dim);
+    cursor:pointer;transition:all .2s;
+    font-family:var(--font);
+  }
+  .cmd-chip:hover{
+    background:var(--accent);color:#fff;
+    border-color:var(--accent);
+  }
+
+  /* ── Blinking Eyes ── */
+  .eye{
+    animation:blink 4s ease-in-out infinite;
+  }
+  @keyframes blink{
+    0%,94%,100%{transform:scaleY(1)}
+    96%{transform:scaleY(.05)}
+    98%{transform:scaleY(1)}
+  }
+
+  /* ── Mouth speaking ── */
+  .mouth-talk{
+    animation:mouthAnim .3s ease-in-out infinite alternate;
+  }
+  @keyframes mouthAnim{
+    0%{transform:scaleY(1)}
+    100%{transform:scaleY(2.2)}
+  }
+
+  /* ── Responsive ── */
+  @media(max-width:768px){
+    .app{
+      grid-template-columns:1fr;
+      grid-template-rows:auto auto 1fr;
+    }
+    .character-panel{
+      max-height:280px;
+    }
+    .char-avatar{width:120px;height:120px}
+    .msg{max-width:90%}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-particles" id="particles"></div>
+
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-logo">
+      <div class="logo-icon">✦</div>
+      <div class="header-title">
+        <h1>رفيق</h1>
+        <p>مساعدك الذكي — يتحدث، يسمع، يبحث</p>
+      </div>
+    </div>
+    <div class="status-bar">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span>متصل</span>
+      </div>
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span>API نشط</span>
+      </div>
+      <div class="status-pill">
+        <span class="status-dot warn"></span>
+        <span>قاعدة البيانات</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Character -->
+  <div class="character-panel">
+    <div class="char-glow"></div>
+    <div class="char-scene">
+      <div class="char-avatar">
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <!-- Hair back -->
+          <ellipse cx="100" cy="62" rx="52" ry="48" fill="#2d2b55"/>
+          <ellipse cx="72" cy="80" rx="22" ry="30" fill="#2d2b55"/>
+          <ellipse cx="128" cy="80" rx="22" ry="30" fill="#2d2b55"/>
+          <!-- Hair strands -->
+          <path d="M62 50 Q50 70 58 100 Q62 90 70 60 Z" fill="#3d3b75"/>
+          <path d="M138 50 Q150 70 142 100 Q138 90 130 60 Z" fill="#3d3b75"/>
+          <path d="M78 42 Q68 58 72 85 Q76 70 82 48 Z" fill="#3d3b75"/>
+          <path d="M122 42 Q132 58 128 85 Q124 70 118 48 Z" fill="#3d3b75"/>
+          <!-- Face -->
+          <ellipse cx="100" cy="88" rx="38" ry="42" fill="#fce4d6"/>
+          <!-- Hair bangs -->
+          <path d="M60 58 Q65 38 100 32 Q135 38 140 58 Q130 52 118 55 Q110 48 100 50 Q90 48 82 55 Q70 52 60 58 Z" fill="#3d3b75"/>
+          <path d="M55 62 Q58 45 75 38 L72 55 Q62 56 55 62 Z" fill="#4a4890"/>
+          <path d="M145 62 Q142 45 125 38 L128 55 Q138 56 145 62 Z" fill="#4a4890"/>
+          <!-- Eyebrows -->
+          <path d="M76 72 Q82 69 88 72" stroke="#2d2b55" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M112 72 Q118 69 124 72" stroke="#2d2b55" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <!-- Eyes -->
+          <g class="eye">
+            <ellipse cx="82" cy="84" rx="10" ry="12" fill="#fff"/>
+            <ellipse cx="82" cy="85" rx="7" ry="9" fill="#4a3ab5"/>
+            <ellipse cx="82" cy="85" rx="4" ry="5" fill="#2d1f75"/>
+            <circle cx="84" cy="82" r="2.5" fill="#fff" opacity=".9"/>
+            <circle cx="79" cy="87" r="1.5" fill="#fff" opacity=".6"/>
+            <path d="M72 74 Q82 70 92 74" stroke="#2d2b55" stroke-width="1.8" fill="none"/>
+          </g>
+          <g class="eye">
+            <ellipse cx="118" cy="84" rx="10" ry="12" fill="#fff"/>
+            <ellipse cx="118" cy="85" rx="7" ry="9" fill="#4a3ab5"/>
+            <ellipse cx="118" cy="85" rx="4" ry="5" fill="#2d1f75"/>
+            <circle cx="120" cy="82" r="2.5" fill="#fff" opacity=".9"/>
+            <circle cx="115" cy="87" r="1.5" fill="#fff" opacity=".6"/>
+            <path d="M108 74 Q118 70 128 74" stroke="#2d2b55" stroke-width="1.8" fill="none"/>
+          </g>
+          <!-- Blush -->
+          <ellipse cx="72" cy="96" rx="7" ry="3" fill="#ffb8b8" opacity=".4"/>
+          <ellipse cx="128" cy="96" rx="7" ry="3" fill="#ffb8b8" opacity=".4"/>
+          <!-- Nose -->
+          <path d="M98 94 Q100 96 102 94" stroke="#e8b8a0" stroke-width="1" fill="none" stroke-linecap="round"/>
+          <!-- Mouth -->
+          <g class="mouth-talk" id="mouth" style="transform-origin:100px 104px">
+            <path d="M92 104 Q100 110 108 104" stroke="#d4766a" stroke-width="2" fill="#e89090" stroke-linecap="round"/>
+          </g>
+          <!-- Ears -->
+          <ellipse cx="60" cy="86" rx="5" ry="9" fill="#fce4d6"/>
+          <ellipse cx="140" cy="86" rx="5" ry="9" fill="#fce4d6"/>
+          <!-- Neck & Collar -->
+          <rect x="92" y="126" width="16" height="14" rx="4" fill="#fce4d6"/>
+          <path d="M62 140 Q100 132 138 140 L138 158 Q100 148 62 158 Z" fill="#5a5acc"/>
+          <path d="M78 138 Q100 133 122 138 L122 144 Q100 139 78 144 Z" fill="#6c5ce7"/>
+          <!-- Shoulder lines -->
+          <path d="M50 145 Q60 140 78 138" stroke="#4a4890" stroke-width="2" fill="none"/>
+          <path d="M150 145 Q140 140 122 138" stroke="#4a4890" stroke-width="2" fill="none"/>
+        </svg>
+      </div>
+      <div class="char-name">كاي</div>
+      <div class="char-mood">مستعد للمساعدة ✨</div>
+      <div class="char-status">
+        <span class="char-badge badge-idle" id="statusBadge">خامل</span>
+      </div>
+      <div class="char-wave" id="waveBars">
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+      </div>
+    </div>
+    <div class="voice-ctrl">
+      <div class="voice-row">
+        <span class="voice-label">🎙️ نوع الصوت</span>
+        <div class="voice-toggles">
+          <button class="voice-toggle active" data-voice="male" onclick="setVoice('male',this)">شاب</button>
+          <button class="voice-toggle" data-voice="female" onclick="setVoice('female',this)">فتاة</button>
+        </div>
+      </div>
+      <div class="voice-row">
+        <span class="voice-label">🔊 سرعة الكلام</span>
+        <div class="voice-toggles">
+          <button class="voice-toggle" data-speed="0.8" onclick="setSpeed(0.8,this)">بطيء</button>
+          <button class="voice-toggle active" data-speed="1" onclick="setSpeed(1,this)">عادي</button>
+          <button class="voice-toggle" data-speed="1.3" onclick="setSpeed(1.3,this)">سريع</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <h2>💬 المحادثة</h2>
+      <div class="chat-header-actions">
+        <button class="chat-action-btn" onclick="clearChat()" title="مسح المحادثة">🗑️</button>
+        <button class="chat-action-btn" onclick="toggleTheme()" title="تبديل الوضع">🌙</button>
+      </div>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <!-- Messages injected here -->
+    </div>
+    <div class="quick-cmds">
+      <button class="cmd-chip" onclick="quickCmd('ما رأيك بيوم الجمال؟')">🌤️ الطقس</button>
+      <button class="cmd-chip" onclick="quickCmd('ابحث عن أخبار التقنية اليوم')">📰 أخبار</button>
+      <button class="cmd-chip" onclick="quickCmd('أعطني اقتباساً حافزاً اليوم')">💡 اقتباس</button>
+      <button class="cmd-chip" onclick="quickCmd('ما هي أفضل 5 أفلام أنمي؟')">🎬 أنمي</button>
+      <button class="cmd-chip" onclick="quickCmd('احكي لي نكتة')">😄 نكتة</button>
+    </div>
+    <div class="input-area">
+      <div class="input-wrap">
+        <input class="input-field" id="msgInput" type="text" placeholder="اكتب رسالة لكاي... أو اضغط المايك للتحدث" onkeydown="if(event.key==='Enter')sendMessage()">
+      </div>
+      <button class="btn btn-mic" id="micBtn" onclick="toggleMic()" title="تحدث">🎤</button>
+      <button class="btn btn-send" onclick="sendMessage()" title="إرسال">➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ───
+let voiceType = 'male';
+let speechRate = 1;
+let isListening = false;
+let isSpeaking = false;
+let db = JSON.parse(localStorage.getItem('rifiq_db') || '{}');
+if (!db.conversations) db.conversations = [];
+if (!db.settings) db.settings = { voiceType, speechRate };
+
+// ─── Particles ───
+(function initParticles(){
+  const c = document.getElementById('particles');
+  for(let i=0;i<30;i++){
+    const p = document.createElement('div');
+    p.className='particle';
+    p.style.left = Math.random()*100+'%';
+    p.style.animationDuration = (6+Math.random()*10)+'s';
+    p.style.animationDelay = Math.random()*10+'s';
+    p.style.width = p.style.height = (2+Math.random()*3)+'px';
+    c.appendChild(p);
+  }
+})();
+
+// ─── Save to DB ───
+function saveDB(){
+  localStorage.setItem('rifiq_db', JSON.stringify(db));
+}
+
+// ─── Time ───
+function now(){
+  const d = new Date();
+  return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+}
+
+// ─── Add Message ───
+function addMessage(text, sender, extraHTML=''){
+  const container = document.getElementById('chatMessages');
+  const avatar = sender==='bot' ? '✦' : '👤';
+  const div = document.createElement('div');
+  div.className = `msg ${sender}`;
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div class="msg-body">
+      <div class="msg-bubble">${text}${extraHTML}</div>
+      <span class="msg-time">${now()}</span>
+    </div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+// ─── Typing Indicator ───
+function showTyping(){
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typingIndicator';
+  div.innerHTML = `
+    <div class="msg-avatar">✦</div>
+    <div class="msg-body">
+      <div class="msg-bubble">
+        <div class="typing">
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+        </div>
+      </div>
+    </div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+function hideTyping(){
+  const el = document.getElementById('typingIndicator');
+  if(el) el.remove();
+}
+
+// ─── Status Badge ───
+function setStatus(state){
+  const badge = document.getElementById('statusBadge');
+  const wave = document.getElementById('waveBars');
+  const mouth = document.getElementById('mouth');
+  badge.className = 'char-badge';
+
+  if(state==='speaking'){
+    badge.textContent='يتحدث';
+    badge.classList.add('badge-speaking');
+    wave.classList.add('active');
+    mouth.classList.add('mouth-talk');
+  } else if(state==='listening'){
+    badge.textContent='يستمع';
+    badge.classList.add('badge-listening');
+    wave.classList.remove('active');
+    mouth.classList.remove('mouth-talk');
+  } else {
+    badge.textContent='خامل';
+    badge.classList.add('badge-idle');
+    wave.classList.remove('active');
+    mouth.classList.remove('mouth-talk');
+  }
+}
+
+// ─── Voice Settings ───
+function setVoice(type, btn){
+  voiceType = type;
+  document.querySelectorAll('[data-voice]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  db.settings.voiceType = type;
+  saveDB();
+}
+function setSpeed(rate, btn){
+  speechRate = rate;
+  document.querySelectorAll('[data-speed]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  db.settings.speechRate = rate;
+  saveDB();
+}
+
+// ─── Speech Synthesis ───
+function speak(text, callback){
+  if(!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ar-SA';
+  u.rate = speechRate;
+  u.pitch = voiceType==='male' ? 0.9 : 1.15;
+  u.volume = 1;
+
+  const voices = speechSynthesis.getVoices();
+  const arabicVoice = voices.find(v=>v.lang.startsWith('ar')) || null;
+  if(arabicVoice) u.voice = arabicVoice;
+
+  u.onstart = () => { isSpeaking=true; setStatus('speaking'); };
+  u.onend = () => { isSpeaking=false; setStatus(isListening?'listening':'idle'); if(callback)callback(); };
+  u.onerror = () => { isSpeaking=false; setStatus('idle'); };
+
+  speechSynthesis.speak(u);
+}
+
+// ─── Speech Recognition ───
+let recognition = null;
+function initRecognition(){
+  if(!window.SpeechRecognition && !window.webkitSpeechRecognition) return null;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'ar-SA';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onstart = ()=>{
+    isListening=true;
+    document.getElementById('micBtn').classList.add('active');
+    setStatus('listening');
+  };
+  recognition.onresult = (e)=>{
+    let text='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal) text+=e.results[i][0].transcript;
+    }
+    if(text) document.getElementById('msgInput').value = text;
+  };
+  recognition.onend = ()=>{
+    isListening=false;
+    document.getElementById('micBtn').classList.remove('active');
+    if(!isSpeaking) setStatus('idle');
+  };
+  recognition.onerror = (e)=>{
+    isListening=false;
+    document.getElementById('micBtn').classList.remove('active');
+    setStatus('idle');
+  };
+  return recognition;
+}
+initRecognition();
+
+function toggleMic(){
+  if(!recognition){
+    addMessage('عذراً، متصفحك لا يدعم التعرف على الصوت. جرّب Chrome أو Edge.','bot');
+    return;
+  }
+  if(isListening){
+    recognition.stop();
+  } else {
+    if(isSpeaking) speechSynthesis.cancel();
+    recognition.start();
+  }
+}
+
+// ─── AI Response Engine ───
+function getResponse(input){
+  const q = input.trim().toLowerCase();
+  const responses = {};
+
+  // Greeting
+  if(/^(مرحبا|اهلا|هاي|السلام عليكم|مساء|صباح|هلا)/.test(q)){
+    return {
+      text: 'مرحباً بك! 👋 أنا كاي، مساعدك الذكي. يمكنني البحث عن المعلومات، الإجابة على أسئلتك، والتحدث معك بصوت مسموع. كيف أساعدك اليوم؟',
+      search: null
+    };
+  }
+
+  // How are you
+  if(/(كيف حالك|اخبارك|شخبارك|كيفك)/.test(q)){
+    return { text: 'أنا بخير، شكراً لسؤالك! 😊 أنا دائماً مستعد للمساعدة. هل هناك شيء تبحث عنه أو تريد أن تسألني؟', search:null };
+  }
+
+  // Who are you
+  if(/(مين انت|من أنت|عرّف عن نفسك|ايش انت)/.test(q)){
+    return {
+      text: 'أنا كاي! 🤖 رفيقك الذكي بعمر 18 سنة (بالروح على الأقل!). أستطيع التحدث معك صوتياً، البحث عن معلومات، والإجابة على أسئلتك. صُممت لأكون مفيداً وممتعاً.',
+      search:null
+    };
+  }
+
+  // Weather
+  if(/(طقس|حرارة|توقعات)/.test(q)){
+    return {
+      text: 'أبحث لك عن حالة الطقس الآن...',
+      search: {
+        title: '🌤️ حالة الطقس',
+        content: 'المدينة: الرياض، السعودية\n🌡️ الحرارة: 32°م\n☀️ الحالة: صحو\n💨 الرياح: 12 كم/س\n💧 الرطوبة: 28%',
+        url: 'weather.example.com/riyadh'
+      }
+    };
+  }
+
+  // News
+  if(/(اخبار|اخبار اليوم|عاجل)/.test(q)){
+    return {
+      text: 'جلبت لك آخر الأخبار المهمة اليوم:',
+      search: {
+        title: '📰 آخر الأخبار',
+        content: '1️⃣ إطلاق نسخة جديدة من ChatGPT مع قدرات محسّنة\n2️⃣ اكتشاف جديد في علم الفلك: مجرة على بعد 13 مليار سنة ضوئية\n3️⃣ قمة الذكاء الاصطناعي تستقطب 500+ شركة عالمية\n4️⃣ تطور جديد في تقنية السيارات الكهربائية',
+        url: 'news.example.com/today'
+      }
+    };
+  }
+
+  // Quote
+  if(/(اقتباس|حافز|كلمة اليوم)/.test(q)){
+    const quotes = [
+      '"العلم هو الطريق الوحيد إلى المستقبل" — بنعيزون',
+      '"لا تتوقف عن الحلم، لأن الحلم هو بداية الإنجاز"',
+      '"النجاح هو مجموع جهود صغيرة تتكرر يومياً" — روبرت كولير',
+      '"كن نفسك، الجميع الآخر مشغول بحياته"',
+      '"العقل الذي يتعلم كل يوم هو عقل لا يمكن هزيمته"'
+    ];
+    return { text: quotes[Math.floor(Math.random()*quotes.length)] + '\n\n✨ أتمنى أن يلهمك هذا اليوم!', search:null };
+  }
+
+  // Joke
+  if(/(نكتة|اضحك|مضحك|كوميديا)/.test(q)){
+    const jokes = [
+      'لماذا لم يذهب المبرمج إلى الحفلة؟\nلأنها كانت require دعوتين! 😂',
+      'سأل أحد المبرمجين: ليه الكود مش شغال؟\nقال الزم
